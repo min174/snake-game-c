@@ -13,6 +13,8 @@ static struct settings {
     int score;
 }s;
 
+
+
 static int direction;
 static int last_direction;
 
@@ -25,10 +27,15 @@ enum D {
     DOWN
 };
 
-static struct position{
+static struct fruit_position{
     int x;
     int y;
-}snake, fruit;
+}snake, apple, grapes, banana;
+//apple=@ (1 point), grapes=8 (2 points), banana=J (5 points)
+
+static void fruit_position(struct fruit_position *fruit);
+static void remove_fruit(struct fruit_position *fruit);
+static void special_fruit();
 
 static struct tail_position {
     int x[100];
@@ -55,8 +62,12 @@ void setup() {
     snake.x = WIDTH/2;
     snake.y = HEIGHT/2;
 
-    //generates the first position for the fruit
-    fruit_position();
+    //special fruits from the last game shouldn't still be there
+    remove_fruit(&grapes);
+    remove_fruit(&banana);
+
+    //generates the first position for the apple
+    fruit_position(&apple);
 }
 
 void game_loop() {
@@ -72,8 +83,33 @@ void game_loop() {
     }
 }
 
-//this function will randomise a location to put the fruit on the board
-void fruit_position() {
+//takes a fruit off the board, -1 is a place that the snake can never reach
+static void remove_fruit(struct fruit_position *fruit) {
+    fruit->x = -1;
+    fruit->y = -1;
+}
+
+//returns 1 if both are in the same place
+static int same_position(struct fruit_position a, struct fruit_position b) {
+    return a.x == b.x && a.y == b.y;
+}
+
+//gives each special fruit a chance to appear, if it's not already on the board
+static void special_fruit() {
+
+    //grapes have a 1 in 5 chance
+    if (grapes.x == -1 && rand()%5 == 0) {
+        fruit_position(&grapes);
+    }
+
+    //banana has a 1 in 10 chance
+    if (banana.x == -1 && rand()%10 == 0) {
+        fruit_position(&banana);
+    }
+}
+
+//this function will randomise a location to put the given fruit on the board
+static void fruit_position(struct fruit_position *fruit) {
 
     int valid_position=0;
 
@@ -83,11 +119,19 @@ void fruit_position() {
         valid_position = 1;
 
         //generates random coordinates, doesn't allow zero or on the walls of the board
-        fruit.x = 1 + rand()%(WIDTH-2);
-        fruit.y = rand()%HEIGHT;
+        fruit->x = 1 + rand()%(WIDTH-2);
+        fruit->y = rand()%HEIGHT;
 
-        //if the fruit is on the fruit it's an invalid position
-        if (fruit.x ==  snake.x && fruit.y == snake.y) {
+        //if the fruit is on the snakes head it's an invalid position
+        if (same_position(*fruit, snake)) {
+            valid_position = 0;
+        }
+
+        //if the fruit is on one of the other fruits it's an invalid position
+        //(fruit != &apple stops the apple from being compared with itself)
+        if ((fruit != &apple && same_position(*fruit, apple)) ||
+            (fruit != &grapes && same_position(*fruit, grapes)) ||
+            (fruit != &banana && same_position(*fruit, banana))) {
             valid_position = 0;
         }
 
@@ -96,7 +140,7 @@ void fruit_position() {
 
             //if the fruit is on the tail, it's an invalid position and we leave the loop
             for (int i=0; i<tail.length; i++) {
-                if (fruit.x == tail.x[i] && fruit.y == tail.y[i]) {
+                if (fruit->x == tail.x[i] && fruit->y == tail.y[i]) {
                     valid_position=0;
                     break;
                 }
@@ -132,9 +176,15 @@ void draw_board() {
                 printf("#");
             }
 
-            //draws the fruit
-            else if (i==fruit.y && j==fruit.x) {
+            //draws the fruits
+            else if (i==apple.y && j==apple.x) {
                 printf("@");
+            }
+            else if (i==grapes.y && j==grapes.x) {
+                printf("8");
+            }
+            else if (i==banana.y && j==banana.x) {
+                printf("J");
             }
 
             //draws the snakes head
@@ -261,14 +311,31 @@ void update_logic() {
 //what happens when the snake collides with something
 void check_collision() {
 
-    //if the snakes head touches the fruit
-    if (snake.x == fruit.x && snake.y == fruit.y) {
-        fruit_position();
-        s.score++;
+    //how many points the snake gets this turn, stays 0 if she didn't eat anything
+    int points = 0;
+
+    //if the snakes head touches a fruit
+    if (same_position(snake, apple)) {
+        points = 1;
+        fruit_position(&apple);
+        special_fruit();
+    }
+    else if (same_position(snake, grapes)) {
+        points = 2;
+        remove_fruit(&grapes);
+    }
+    else if (same_position(snake, banana)) {
+        points = 5;
+        remove_fruit(&banana);
+    }
+
+    if (points > 0) {
+        s.score += points;
         tail.length++;
 
-        //the higher the score, the faster the snake moves
-        s.speed = s.speed-(s.score*5);
+        //the more fruit she eats, the faster the snake moves
+        //uses the length instead of the score, so special fruits don't speed her up more than an apple
+        s.speed = s.speed-(tail.length*5);
         if (s.speed<50) {
             s.speed = 50;
         }

@@ -13,8 +13,8 @@ I wanted to refresh my memory on coding in C. I wanted a project that I could ha
 - Main Menu
 - Play again menu   
 - Pause function
-- Different options of fruit (coming soon!)
-- Leaderboard (coming soon!)
+- Different options of fruit
+- Leaderboard
   
 ## 𓆓 Prerequisites 𓆓
 

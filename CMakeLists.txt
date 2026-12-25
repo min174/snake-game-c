@@ -11,4 +11,7 @@ add_executable(untitled src/main.c
         include/menu.h
 )
 
-file(COPY data/leaderboard.txt DESTINATION ${CMAKE_BINARY_DIR})
+# only copy the starting leaderboard once, so reloading CMake doesn't wipe saved scores
+if (NOT EXISTS ${CMAKE_BINARY_DIR}/leaderboard.txt)
+    file(COPY data/leaderboard.txt DESTINATION ${CMAKE_BINARY_DIR})
+endif()

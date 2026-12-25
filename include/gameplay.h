@@ -3,7 +3,6 @@
 
 void setup();
 void game_loop();
-void fruit_position();
 void draw_board();
 void userinput();
 void update_logic();

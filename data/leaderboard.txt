@@ -1,5 +1,5 @@
-1 8 marie
-2 5 sally
-3 3 bob
-4 2 john
-5 1 mary
+8 marie
+5 sally
+3 bob
+2 john
+1 mary
